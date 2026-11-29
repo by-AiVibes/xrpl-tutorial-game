@@ -162,7 +162,7 @@ test("lesson video: the file follows the level and the guide, the wallet level u
   await suite(true, async (env) => {
     const w = await env.world({ walletQuiz: false });
     const i = await env.world({ walletQuiz: true, steps: ["issue"] });
-    for (const [guide, wallet, issue] of [["a", "level1-guide-a.mp4", "issue-guide-a.mp4"], ["b", "level1-guide-b-v2.mp4", "issue-guide-b.mp4"]]) {
+    for (const [guide, wallet, issue] of [["a", "level1-guide-a.mp4", "issue-guide-a-v3.mp4"], ["b", "level1-guide-b-v2.mp4", "issue-guide-b-v3.mp4"]]) {
       const pw = await open(env, w, { ui: { wallet: 99 } });
       await pw.page.click(`[data-guide="${guide}"]`);
       await pw.page.goto(env.base + "/#/level/wallet");
@@ -192,7 +192,7 @@ test("lesson video: the base URL comes from DCH_GUIDE_VIDEO_BASE", async () => {
     await p.page.goto(env.base + "/#/level/issue");
     await p.page.reload();
     await p.page.locator("video.lesson-video").waitFor();
-    assert.equal(await videoSrc(p.page), "https://cdn.example.test/lessons/issue-guide-a.mp4");
+    assert.equal(await videoSrc(p.page), "https://cdn.example.test/lessons/issue-guide-a-v3.mp4");
     await p.context.close();
   }, "https://cdn.example.test/lessons");
 });

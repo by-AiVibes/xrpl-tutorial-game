@@ -113,14 +113,14 @@ test("manifest: every game level has a lesson for each guide, and nothing else i
 test("manifest: file names per level and guide, wallet level uses the level 1 files (guide B is v2)", () => {
   const want: Record<string, [string, string]> = {
     wallet: ["level1-guide-a.mp4", "level1-guide-b-v2.mp4"],
-    issue: ["issue-guide-a.mp4", "issue-guide-b.mp4"],
-    freeze: ["freeze-guide-a.mp4", "freeze-guide-b.mp4"],
-    creds: ["creds-guide-a.mp4", "creds-guide-b.mp4"],
-    domain: ["domain-guide-a.mp4", "domain-guide-b.mp4"],
-    batch: ["batch-guide-a.mp4", "batch-guide-b.mp4"],
-    vault: ["vault-guide-a.mp4", "vault-guide-b.mp4"],
-    lend: ["lend-guide-a.mp4", "lend-guide-b.mp4"],
-    confidential: ["confidential-guide-a.mp4", "confidential-guide-b.mp4"],
+    issue: ["issue-guide-a-v3.mp4", "issue-guide-b-v3.mp4"],
+    freeze: ["freeze-guide-a-v3.mp4", "freeze-guide-b-v3.mp4"],
+    creds: ["creds-guide-a-v3.mp4", "creds-guide-b-v3.mp4"],
+    domain: ["domain-guide-a-v3.mp4", "domain-guide-b-v3.mp4"],
+    batch: ["batch-guide-a-v3.mp4", "batch-guide-b-v3.mp4"],
+    vault: ["vault-guide-a-v3.mp4", "vault-guide-b-v3.mp4"],
+    lend: ["lend-guide-a-v3.mp4", "lend-guide-b-v3.mp4"],
+    confidential: ["confidential-guide-a-v3.mp4", "confidential-guide-b-v3.mp4"],
   };
   for (const [level, [a, b]] of Object.entries(want)) {
     assert.equal(G.lessonFile(level, "a"), a, `${level} a`);
@@ -215,4 +215,20 @@ test("public copy never names the hosting products", () => {
   for (const f of ["../public/guides.js", "../public/app.js", "../src/guides.ts", "../docs/lesson-videos.md"]) {
     assert.doesNotMatch(readFileSync(new URL(f, import.meta.url), "utf8"), /evrPanel|EverCloud|evernode\.app/i, f);
   }
+});
+
+test("manifest: the eight scored levels point at the v3 files; the wallet level keeps its level 1 files", () => {
+  for (const [level, files] of Object.entries<Record<string, string>>(G.LESSON_VIDEOS)) {
+    if (level === "wallet") { assert.deepEqual(files, { a: "level1-guide-a.mp4", b: "level1-guide-b-v2.mp4" }); continue; }
+    assert.equal(files.a, `${level}-guide-a-v3.mp4`);
+    assert.equal(files.b, `${level}-guide-b-v3.mp4`);
+  }
+  assert.equal(Object.keys(G.LESSON_VIDEOS).length - 1, 8);
+});
+
+test("the guide feature does not change the default network: devnet", () => {
+  delete process.env.XRPL_NETWORK;
+  assert.equal(loadConfig({}).name, "devnet");
+  assert.equal(loadConfig({ XRPL_NETWORK: "testnet" }).name, "testnet");
+  assert.equal(guideConfig({ DCH_GUIDE_PICKER: "1" } as NodeJS.ProcessEnv) !== null && loadConfig({ DCH_GUIDE_PICKER: "1" } as NodeJS.ProcessEnv).name, "devnet", "the flag on still defaults to devnet");
 });

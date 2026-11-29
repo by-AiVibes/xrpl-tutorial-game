@@ -10,19 +10,19 @@ export const GUIDE_IDS = GUIDES.map((g) => g.id);
 export const isGuide = (id) => GUIDE_IDS.includes(id);
 
 /**
- * Level id -> guide id -> file name under the video base URL. The wallet level (Level 0) reuses the
- * first lesson files, and its guide B file is the re-recorded one (-v2).
+ * Level id -> guide id -> file name under the video base URL. The eight scored levels use the v3 lesson
+ * files. The wallet level (Level 0) reuses the first lesson files, and its guide B file is the re-recorded one (-v2).
  */
 export const LESSON_VIDEOS = {
   wallet: { a: "level1-guide-a.mp4", b: "level1-guide-b-v2.mp4" },
-  issue: { a: "issue-guide-a.mp4", b: "issue-guide-b.mp4" },
-  freeze: { a: "freeze-guide-a.mp4", b: "freeze-guide-b.mp4" },
-  creds: { a: "creds-guide-a.mp4", b: "creds-guide-b.mp4" },
-  domain: { a: "domain-guide-a.mp4", b: "domain-guide-b.mp4" },
-  batch: { a: "batch-guide-a.mp4", b: "batch-guide-b.mp4" },
-  vault: { a: "vault-guide-a.mp4", b: "vault-guide-b.mp4" },
-  lend: { a: "lend-guide-a.mp4", b: "lend-guide-b.mp4" },
-  confidential: { a: "confidential-guide-a.mp4", b: "confidential-guide-b.mp4" },
+  issue: { a: "issue-guide-a-v3.mp4", b: "issue-guide-b-v3.mp4" },
+  freeze: { a: "freeze-guide-a-v3.mp4", b: "freeze-guide-b-v3.mp4" },
+  creds: { a: "creds-guide-a-v3.mp4", b: "creds-guide-b-v3.mp4" },
+  domain: { a: "domain-guide-a-v3.mp4", b: "domain-guide-b-v3.mp4" },
+  batch: { a: "batch-guide-a-v3.mp4", b: "batch-guide-b-v3.mp4" },
+  vault: { a: "vault-guide-a-v3.mp4", b: "vault-guide-b-v3.mp4" },
+  lend: { a: "lend-guide-a-v3.mp4", b: "lend-guide-b-v3.mp4" },
+  confidential: { a: "confidential-guide-a-v3.mp4", b: "confidential-guide-b-v3.mp4" },
 };
 
 /** File name for a level and guide, or null (unknown level, unknown guide). */
