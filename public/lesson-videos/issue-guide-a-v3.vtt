@@ -1,0 +1,80 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.207
+This level: issuing a token.
+
+2
+00:00:02.557 --> 00:00:06.312
+On the XRP Ledger, a holder
+opens a trust line to an issuer,
+
+3
+00:00:06.332 --> 00:00:09.042
+which says, I'm willing
+to hold your token.
+
+4
+00:00:09.527 --> 00:00:11.380
+Then the issuer can send it tokens.
+
+5
+00:00:12.089 --> 00:00:14.250
+Our test token is called TST.
+
+6
+00:00:14.617 --> 00:00:18.960
+When one holder pays another, the
+tokens move through the issuer.
+
+7
+00:00:19.344 --> 00:00:23.565
+That's called rippling. The issuer
+must turn on the Default Ripple
+
+8
+00:00:23.565 --> 00:00:26.438
+flag so its holders
+can pay each other.
+
+9
+00:00:27.064 --> 00:00:29.302
+Holders should not allow rippling.
+
+10
+00:00:29.322 --> 00:00:32.997
+So each holder sets No
+Ripple on its trust lines.
+
+11
+00:00:33.330 --> 00:00:35.269
+If a payment tries to hop through a
+
+12
+00:00:35.269 --> 00:00:40.093
+holder whose lines both have No
+Ripple, the ledger rejects it.
+
+13
+00:00:40.544 --> 00:00:43.934
+The path is dry, and nothing moves.
+
+14
+00:00:43.983 --> 00:00:47.059
+In this level, the issuer
+turns on Default Ripple,
+
+15
+00:00:47.188 --> 00:00:51.236
+holders open No Ripple trust
+lines, and the issuer sends TST.
+
+16
+00:00:51.843 --> 00:00:54.521
+Then one holder pays
+another through the issuer.
+
+17
+00:00:54.944 --> 00:00:58.755
+Next, try the should-fail
+step, then take the quiz.

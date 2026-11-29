@@ -1,0 +1,74 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.677
+This level: permissioned domains.
+
+2
+00:00:03.319 --> 00:00:07.362
+A domain is a ledger entry that
+lists which credentials it accepts.
+
+3
+00:00:08.012 --> 00:00:10.095
+Its owner can update that list.
+
+4
+00:00:10.750 --> 00:00:14.540
+A permissioned DEX uses a
+domain to control who can trade.
+
+5
+00:00:15.202 --> 00:00:18.791
+To trade there, an account needs
+a credential the domain lists,
+
+6
+00:00:18.811 --> 00:00:23.894
+and it must be accepted and not
+expired. Nobody applies to join.
+
+7
+00:00:24.553 --> 00:00:27.046
+The ledger checks
+automatically on every offer.
+
+8
+00:00:27.046 --> 00:00:32.289
+Here, the domain accepts the KYC
+credential from the last level.
+
+9
+00:00:32.987 --> 00:00:35.399
+The holder, who accepted
+that credential,
+
+10
+00:00:35.419 --> 00:00:38.112
+can place an offer in
+the domain's order book.
+
+11
+00:00:38.746 --> 00:00:42.937
+A bot with no credential
+is refused. In this level,
+
+12
+00:00:42.957 --> 00:00:46.772
+the issuer creates a domain
+that accepts its KYC credential.
+
+13
+00:00:47.485 --> 00:00:50.094
+The holder places an
+offer in that domain.
+
+14
+00:00:50.774 --> 00:00:53.720
+Then a bot with no credential
+tries the same offer,
+
+15
+00:00:53.740 --> 00:00:57.412
+and the ledger says
+no. Then take the quiz.

@@ -1,0 +1,76 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:01.904
+This level: lending.
+
+2
+00:00:02.564 --> 00:00:06.444
+A loan broker runs a vault that
+depositors fill with assets.
+
+3
+00:00:07.123 --> 00:00:09.785
+The money a loan pays out
+comes from that vault,
+
+4
+00:00:09.805 --> 00:00:12.125
+not from a faucet or a trust line.
+
+5
+00:00:12.787 --> 00:00:15.548
+A broker can also post
+first loss capital,
+
+6
+00:00:15.568 --> 00:00:18.972
+extra funds that help cover
+losses if a loan defaults.
+
+7
+00:00:19.625 --> 00:00:21.676
+Each broker has a debt maximum,
+
+8
+00:00:21.745 --> 00:00:24.065
+a limit on how much
+it can have lent out.
+
+9
+00:00:24.720 --> 00:00:26.820
+A loan is a mutual agreement.
+
+10
+00:00:27.474 --> 00:00:29.901
+The broker and the
+borrower both sign it.
+
+11
+00:00:30.545 --> 00:00:34.003
+If a new loan would push the
+broker past its debt maximum,
+
+12
+00:00:34.023 --> 00:00:36.398
+the ledger rejects
+it as limit exceeded.
+
+13
+00:00:37.051 --> 00:00:41.452
+In this level, the lender funds
+its vault, adds first loss capital,
+
+14
+00:00:41.472 --> 00:00:45.318
+and co-signs a 10 XRP loan
+that the borrower repays.
+
+15
+00:00:45.975 --> 00:00:50.547
+Then a 25 XRP loan tries
+to pass the 20 XRP limit.
+
+16
+00:00:51.199 --> 00:00:52.669
+Then take the quiz.

@@ -1,0 +1,84 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.330
+This level: batch transactions.
+
+2
+00:00:03.281 --> 00:00:06.524
+A Batch wraps several inner
+transactions into one.
+
+3
+00:00:07.168 --> 00:00:08.719
+In all or nothing mode,
+
+4
+00:00:08.739 --> 00:00:12.687
+every inner transaction must
+succeed, or none of them apply.
+
+5
+00:00:13.372 --> 00:00:17.951
+Nothing half finished lands on the
+ledger. Here's the tricky part.
+
+6
+00:00:18.594 --> 00:00:20.668
+The outer Batch can
+still report success
+
+7
+00:00:20.668 --> 00:00:23.159
+even when the inner
+transactions failed,
+
+8
+00:00:23.179 --> 00:00:28.291
+because it still pays its fee. So
+always check each inner result.
+
+9
+00:00:28.944 --> 00:00:31.570
+The game checks that
+the create did not land.
+
+10
+00:00:32.249 --> 00:00:35.561
+When a batch includes transactions
+from more than one account,
+
+11
+00:00:35.581 --> 00:00:38.217
+every one of those accounts
+signs the whole batch,
+
+12
+00:00:38.217 --> 00:00:41.603
+all the inner transactions,
+not just its own part.
+
+13
+00:00:42.286 --> 00:00:46.938
+That stops anyone from changing
+their half later. In this level,
+
+14
+00:00:46.958 --> 00:00:50.449
+the issuer creates a credential
+and the holder bot accepts it,
+
+15
+00:00:50.449 --> 00:00:53.495
+in one co-signed,
+all or nothing batch.
+
+16
+00:00:54.140 --> 00:00:56.836
+Then try a batch whose
+accept can't succeed,
+
+17
+00:00:57.000 --> 00:01:01.020
+and confirm nothing
+applied. Then take the quiz.

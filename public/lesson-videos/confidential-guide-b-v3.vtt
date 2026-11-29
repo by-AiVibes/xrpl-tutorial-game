@@ -1,0 +1,83 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:03.370
+This level is an explainer:
+confidential transfers.
+
+2
+00:00:04.352 --> 00:00:07.988
+They work with multi-purpose
+tokens, or MPTs.
+
+3
+00:00:08.642 --> 00:00:13.536
+An MPT doesn't use a trust
+line. A holder opts in once,
+
+4
+00:00:13.556 --> 00:00:16.929
+and the balance lives in
+an MPToken entry it owns.
+
+5
+00:00:17.581 --> 00:00:20.467
+Confidential transfers
+hide individual MPT
+
+6
+00:00:20.467 --> 00:00:23.351
+balances and transfer
+amounts from public view.
+
+7
+00:00:24.060 --> 00:00:26.654
+They use encryption and
+zero knowledge proofs,
+
+8
+00:00:26.654 --> 00:00:28.834
+so validators can
+check each transfer
+
+9
+00:00:28.834 --> 00:00:31.234
+is valid without seeing the amounts.
+
+10
+00:00:31.868 --> 00:00:35.938
+Total supply stays checkable,
+so supply caps still hold.
+
+11
+00:00:36.602 --> 00:00:38.890
+Each balance is
+encrypted for the holder,
+
+12
+00:00:38.910 --> 00:00:41.705
+for the issuer, and for
+an auditor if one is set.
+
+13
+00:00:41.705 --> 00:00:43.833
+They can read it.
+
+14
+00:00:44.477 --> 00:00:45.836
+The public can't.
+
+15
+00:00:46.492 --> 00:00:50.885
+This level has no hands-on steps
+yet. Those are coming later.
+
+16
+00:00:50.885 --> 00:00:55.845
+For now, read the explainer
+cards, then take the quiz.
+
+17
+00:00:56.500 --> 00:01:00.082
+And that's the full tour of
+the XRPL Amendments Tutorial.

@@ -1,0 +1,86 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:02.639
+This level: freeze and clawback.
+
+2
+00:00:03.285 --> 00:00:06.794
+An issuer can freeze a trust
+line for a token it issued.
+
+3
+00:00:07.484 --> 00:00:09.920
+The frozen holder can't
+spend those tokens,
+
+4
+00:00:09.995 --> 00:00:12.792
+except by sending them
+straight back to the issuer.
+
+5
+00:00:13.457 --> 00:00:17.766
+A freeze doesn't delete
+anything. Clawback is different.
+
+6
+00:00:18.409 --> 00:00:21.437
+It lets the issuer take
+tokens back from a holder.
+
+7
+00:00:22.143 --> 00:00:24.217
+Clawback is off by default.
+
+8
+00:00:24.877 --> 00:00:28.760
+The issuer must enable it on its
+account before issuing any tokens,
+
+9
+00:00:29.009 --> 00:00:31.369
+and only the issuer
+sends a clawback.
+
+10
+00:00:32.019 --> 00:00:34.037
+So the issuer from the last level,
+
+11
+00:00:34.057 --> 00:00:38.004
+which never enabled clawback,
+can't claw back its TST.
+
+12
+00:00:38.677 --> 00:00:42.877
+The ledger refuses. A fresh
+issuer that turned clawback
+
+13
+00:00:42.877 --> 00:00:46.073
+on first can freeze a
+line and claw tokens back.
+
+14
+00:00:46.741 --> 00:00:49.914
+In this level, a new
+issuer enables clawback,
+
+15
+00:00:49.934 --> 00:00:52.505
+issues CLW to a holder bot,
+
+16
+00:00:52.525 --> 00:00:56.497
+freezes the flagged line,
+then claws the CLW back.
+
+17
+00:00:57.202 --> 00:01:00.534
+Then the old issuer tries a
+clawback, and it's refused.
+
+18
+00:01:01.480 --> 00:01:02.944
+Then take the quiz.

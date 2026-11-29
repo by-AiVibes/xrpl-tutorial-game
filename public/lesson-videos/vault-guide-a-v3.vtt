@@ -1,0 +1,78 @@
+WEBVTT
+
+1
+00:00:00.420 --> 00:00:02.778
+This level: single asset vaults.
+
+2
+00:00:02.984 --> 00:00:07.591
+A vault pools one kind of
+asset. Here, that's XRP.
+
+3
+00:00:08.147 --> 00:00:10.183
+When you deposit, you get shares.
+
+4
+00:00:10.996 --> 00:00:14.573
+Shares are your proportional
+ownership of what's in the vault.
+
+5
+00:00:14.681 --> 00:00:17.884
+To get assets back,
+you redeem shares.
+
+6
+00:00:18.660 --> 00:00:22.791
+A vault pays out only against
+shares your account holds.
+
+7
+00:00:23.600 --> 00:00:28.882
+You can withdraw your own share,
+but never anyone else's deposit.
+
+8
+00:00:28.994 --> 00:00:32.527
+So an account with no shares
+can't withdraw anything.
+
+9
+00:00:32.761 --> 00:00:37.966
+The ledger refuses it. Vaults
+are a newer XRP Ledger feature,
+
+10
+00:00:38.226 --> 00:00:40.637
+so this game only
+runs these steps on a
+
+11
+00:00:40.637 --> 00:00:43.690
+test network where
+vaults are enabled.
+
+12
+00:00:43.710 --> 00:00:46.846
+In this level, the lender
+opens an XRP vault.
+
+13
+00:00:47.049 --> 00:00:50.010
+The holder and a holder
+bot deposit and get shares.
+
+14
+00:00:50.591 --> 00:00:53.119
+Then the holder withdraws
+only its own share.
+
+15
+00:00:53.468 --> 00:00:56.829
+Then the borrower, with no
+shares, tries to withdraw.
+
+16
+00:00:57.309 --> 00:00:58.628
+Then take the quiz.
