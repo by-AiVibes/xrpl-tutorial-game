@@ -38,3 +38,22 @@ export function injectGuideConfig(html: string, cfg: GuideConfig): string {
   const tag = `<meta name="dch-guides" content="${esc(JSON.stringify(cfg))}">`;
   return html.includes("</head>") ? html.replace("</head>", `${tag}\n</head>`) : html;
 }
+
+/** Where the compressed lesson videos live in this repository; served at DEFAULT_VIDEO_BASE. */
+export const VIDEO_DIR = "lesson-videos";
+
+/** One "bytes=" range against a file of `size` bytes: [start, end] inclusive, "none" (serve it all) or "bad" (416). */
+export function parseRange(header: string | undefined, size: number): [number, number] | "none" | "bad" {
+  if (!header) return "none";
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header.trim()); // one range only; anything else is served whole
+  if (!m || (m[1] === "" && m[2] === "")) return "none";
+  let start: number, end: number;
+  if (m[1] === "") { // the last N bytes
+    const n = Number(m[2]);
+    if (n === 0) return "bad";
+    start = Math.max(0, size - n); end = size - 1;
+  } else {
+    start = Number(m[1]); end = m[2] === "" ? size - 1 : Math.min(Number(m[2]), size - 1);
+  }
+  return start >= size || start > end ? "bad" : [start, end];
+}

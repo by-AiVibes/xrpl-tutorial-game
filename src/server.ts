@@ -1,7 +1,8 @@
 // Small HTTP server: JSON API + static dashboard. No framework.
 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
+import { createReadStream } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -14,7 +15,7 @@ import { JobStore, JobStore as Jobs } from "./jobs.ts";
 import { LedgerRelay, type LedgerSource } from "./ledgerstream.ts";
 import { streamUnsafe } from "./live.ts";
 import { SCORED_LEVELS } from "./levels/index.ts";
-import { guideConfig, injectGuideConfig } from "./guides.ts";
+import { guideConfig, injectGuideConfig, parseRange, VIDEO_DIR } from "./guides.ts";
 import { BusyError, CapError, classify, clientIp, RateLimiter, rulesFromEnv, SSE_LEDGER_GRACE_MS, StreamGate } from "./limits.ts";
 
 const PORT = Number(process.env.PORT || 8790);
@@ -199,9 +200,11 @@ async function handle(game: Game, req: IncomingMessage, res: ServerResponse, tru
     const rel = normalize(p === "/" ? "/index.html" : p).replace(/^(\.\.[/\\])+/, "");
     const file = join(PUBLIC, rel);
     if (!file.startsWith(PUBLIC)) return send(res, 404, { error: "not_found" });
-    // The guide pictures exist only while the guide picker flag is on.
+    // The guide pictures and lesson videos exist only while the guide picker flag is on.
     const guides = guideConfig();
-    if (!guides && rel.replaceAll("\\", "/").startsWith("/guides/")) return send(res, 404, { error: "not_found" });
+    const relPosix = rel.replaceAll("\\", "/");
+    if (!guides && (relPosix.startsWith("/guides/") || relPosix.startsWith(`/${VIDEO_DIR}/`))) return send(res, 404, { error: "not_found" });
+    if (guides && relPosix.startsWith(`/${VIDEO_DIR}/`)) return sendVideo(req, res, file);
     try {
       const data = await readFile(file);
       if (rel === "/index.html") game.stats?.visit(ip, req.headers["user-agent"]);
@@ -212,6 +215,32 @@ async function handle(game: Game, req: IncomingMessage, res: ServerResponse, tru
     }
   }
   send(res, 405, { error: "method_not_allowed" });
+}
+
+/** A lesson video with byte ranges (seeking, and Safari will not play an mp4 without them). mp4 only. */
+async function sendVideo(req: IncomingMessage, res: ServerResponse, file: string) {
+  if (extname(file) !== ".mp4") return send(res, 404, { error: "not_found" });
+  let size: number;
+  try {
+    const st = await stat(file);
+    if (!st.isFile()) return send(res, 404, { error: "not_found" });
+    size = st.size;
+  } catch {
+    return send(res, 404, { error: "not_found" });
+  }
+  const base = { "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" };
+  const range = parseRange(req.headers.range, size);
+  if (range === "bad") {
+    res.writeHead(416, { ...base, "content-range": `bytes */${size}` });
+    return res.end();
+  }
+  const [start, end] = range === "none" ? [0, size - 1] : range;
+  res.writeHead(range === "none" ? 200 : 206, { ...base, "content-length": String(size ? end - start + 1 : 0), ...(range === "none" ? {} : { "content-range": `bytes ${start}-${end}/${size}` }) });
+  if (!size) return res.end();
+  const body = createReadStream(file, { start, end });
+  body.on("error", () => res.destroy());
+  res.on("close", () => body.destroy());
+  body.pipe(res);
 }
 
 const JOB_GONE = "That run isn't known any more. Reload to see your score.";

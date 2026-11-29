@@ -93,7 +93,7 @@ test("server, flag on: the page carries the config, the pictures are served as j
   } finally { server.close(); delete process.env.DCH_GUIDE_PICKER; delete process.env.DCH_GUIDE_VIDEO_BASE; }
 });
 
-test("pictures are web-sized jpegs in the repo; no video is committed", () => {
+test("pictures are web-sized jpegs in the repo", () => {
   for (const f of ["guide-a.jpg", "guide-b.jpg"]) {
     const p = new URL(`../public/guides/${f}`, import.meta.url);
     assert.ok(statSync(p).size <= 200 * 1024, `${f} must be at most 200 KB`);
