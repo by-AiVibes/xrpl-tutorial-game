@@ -668,10 +668,28 @@ function lessonVideo(levelId, guide, key) {
     class: "lesson-video", controls: true, playsinline: true, preload: "metadata", "data-lesson": key,
     "aria-label": "Lesson video", src: G.videoUrl(guideCfg.videoBase, levelId, guide),
   });
+  // Captions: a WebVTT file next to the video, on unless the player turned them off (kept for this device).
+  const trackEl = el("track", { kind: "captions", srclang: "en", label: "English", src: G.captionUrl(G.videoUrl(guideCfg.videoBase, levelId, guide)), default: true });
+  v.append(trackEl);
+  if (trackEl.track) trackEl.track.mode = G.loadCaptions(localStorage) ? "showing" : "hidden";
   v.addEventListener("ended", () => lessonDone(levelId, key, "ended"));
   v.addEventListener("error", () => lessonDone(levelId, key, "failed"));
   lessonEls[key] = v;
   return v;
+}
+/** CC on/off: our own button, so it works when the video's controls are hidden. The choice is kept per device. */
+function ccButton(v) {
+  const on = G.loadCaptions(localStorage);
+  const b = el("button", { class: "big", "data-pt": "lesson-cc", "aria-pressed": on ? "true" : "false", "aria-label": "Captions" }, on ? "CC on" : "CC off");
+  b.addEventListener("click", () => {
+    const track = v.querySelector("track")?.track;
+    const next = !G.loadCaptions(localStorage);
+    G.saveCaptions(localStorage, next);
+    if (track) track.mode = next ? "showing" : "hidden";
+    b.textContent = next ? "CC on" : "CC off";
+    b.setAttribute("aria-pressed", next ? "true" : "false");
+  });
+  return b;
 }
 /** After a render: start a fresh lesson, or carry on one the re-render paused. Never changes the route. */
 function lessonKick(resume) {
@@ -711,6 +729,7 @@ function lessonCard(l) {
       if (fresh && !resolved) v.dataset.autoplay = "1";
       return [lead, v, el("div", { class: "act" },
         resolved ? null : el("button", { class: "big", "data-pt": "lesson-skip", on: { click: () => { v.pause(); lessonDone(l.id, key, "skipped"); } } }, "Skip video"),
+        ccButton(v),
         el("button", { class: "big", "data-pt": "lesson-replay", on: { click: () => { lessonState[key] = "replaying"; v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); render(); } } }, "Replay"))];
     },
   };

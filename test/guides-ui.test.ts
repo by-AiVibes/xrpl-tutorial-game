@@ -276,6 +276,67 @@ test("lesson video: when the video cannot load, it says so and Continue still re
   });
 });
 
+const trackInfo = (page: Page) => page.evaluate(() => {
+  const t = document.querySelector("video.lesson-video track") as HTMLTrackElement | null;
+  return t && { kind: t.getAttribute("kind"), srclang: t.getAttribute("srclang"), label: t.getAttribute("label"), isDefault: t.hasAttribute("default"), src: t.getAttribute("src"), mode: t.track.mode };
+});
+const ccButton = (page: Page) => page.locator('[data-pt="lesson-cc"]');
+
+test("captions: the track is English captions, default, on at first; the CC button turns it off and on, and the choice is kept", async () => {
+  await suite(true, async (env) => {
+    const p = await atLesson(env, "a");
+    await p.page.locator("video.lesson-video").waitFor();
+    const t = await trackInfo(p.page);
+    assert.deepEqual({ ...t, mode: undefined }, { kind: "captions", srclang: "en", label: "English", isDefault: true, src: "/lesson-videos/issue-guide-a-v3.vtt", mode: undefined });
+    assert.equal(t!.mode, "showing", "captions are on by default");
+    assert.equal(await p.page.locator("video.lesson-video").evaluate((v) => v.querySelectorAll("track").length), 1);
+    assert.equal(await ccButton(p.page).innerText(), "CC on");
+    assert.equal(await ccButton(p.page).getAttribute("aria-pressed"), "true");
+    // it works with the video's own controls hidden
+    await p.page.locator("video.lesson-video").evaluate((v) => { (v as HTMLVideoElement).controls = false; });
+    await ccButton(p.page).click();
+    assert.equal(await ccButton(p.page).innerText(), "CC off");
+    assert.equal(await ccButton(p.page).getAttribute("aria-pressed"), "false");
+    assert.equal((await trackInfo(p.page))!.mode, "hidden");
+    assert.equal(await p.page.evaluate(() => localStorage.getItem("dch-guide-cc-v1")), "off");
+    assert.equal(await title(p.page), "Lesson video", "the toggle does not move the player on");
+    // kept: after a reload the lesson opens with captions off, and the button says so
+    await p.page.reload();
+    await p.page.locator("video.lesson-video").waitFor();
+    assert.equal((await trackInfo(p.page))!.mode, "hidden");
+    assert.equal(await ccButton(p.page).innerText(), "CC off");
+    await ccButton(p.page).click();
+    assert.equal((await trackInfo(p.page))!.mode, "showing");
+    assert.equal(await p.page.evaluate(() => localStorage.getItem("dch-guide-cc-v1")), "on");
+    await p.page.reload();
+    await p.page.locator("video.lesson-video").waitFor();
+    assert.equal((await trackInfo(p.page))!.mode, "showing");
+    assert.equal(await ccButton(p.page).innerText(), "CC on");
+    // a skipped lesson keeps the button; so does the failure fallback's retry (no video, so no button)
+    await p.page.click('[data-pt="lesson-skip"]');
+    assert.equal(await ccButton(p.page).count(), 1);
+    assert.deepEqual(p.errors, []);
+    await p.context.close();
+  });
+});
+
+test("captions: the preference is for the device, so another lesson and another world open with it", async () => {
+  await suite(true, async (env) => {
+    const p = await atLesson(env, "b");
+    await p.page.locator("video.lesson-video").waitFor();
+    await ccButton(p.page).click();
+    const y = await env.world({ walletQuiz: true, steps: ["issue"] });
+    // the page's own init script puts the first world back on every load, so a later one switches to the other world
+    await p.context.addInitScript((a) => { localStorage.setItem("dch-wallet-address", a); localStorage.setItem("dch-guide-v1:" + a, JSON.stringify({ guide: "a", seen: [] })); }, y);
+    await p.page.reload();
+    await p.page.locator("video.lesson-video").waitFor();
+    assert.equal(await p.page.locator("video.lesson-video").getAttribute("src"), "/lesson-videos/issue-guide-a-v3.mp4");
+    assert.equal((await trackInfo(p.page))!.mode, "hidden");
+    assert.equal(await ccButton(p.page).innerText(), "CC off");
+    await p.context.close();
+  });
+});
+
 test("lesson video: the wallet level's lesson comes right before its quiz, after the seat step", async () => {
   await suite(true, async (env) => {
     const w = await env.world({ walletQuiz: false });
@@ -308,7 +369,7 @@ test("flag off: no picker, no Change guide, no lesson video, no guide request, q
     await p.page.reload();
     await p.page.locator(".card").waitFor();
     assert.equal(await title(p.page), "Quiz 1 of 3");
-    assert.equal(await p.page.locator("video").count(), 0);
+    assert.equal(await p.page.locator("video, track, [data-pt='lesson-cc']").count(), 0);
     assert.equal(await p.page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("dch-guide"))).then((k) => k.length), 0, "nothing is stored");
     assert.deepEqual(reqs.filter((r) => /guides|lesson-videos/.test(r)), [], "no guide file is requested");
     assert.deepEqual(env.videoRequests, []);

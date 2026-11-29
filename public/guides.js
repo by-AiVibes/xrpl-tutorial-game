@@ -98,3 +98,17 @@ export function markSeen(storage, world, level) {
   if (!rec.seen.includes(k)) { rec.seen.push(k); writeRaw(storage, storeKey(world), rec); }
   return rec;
 }
+
+// ---- captions: a WebVTT file with the same name as each video, on by default, one choice for the device ----
+export const captionUrl = (url) => (url ? String(url).replace(/\.mp4$/, ".vtt") : null);
+export const CC_KEY = "dch-guide-cc-v1";
+export function loadCaptions(storage) {
+  let raw = null;
+  try { raw = storage.getItem(CC_KEY); } catch { raw = memory.get(CC_KEY) ?? null; }
+  return raw !== "off"; // on unless the player turned them off
+}
+export function saveCaptions(storage, on) {
+  const v = on ? "on" : "off";
+  try { storage.setItem(CC_KEY, v); } catch { memory.set(CC_KEY, v); }
+  return !!on;
+}

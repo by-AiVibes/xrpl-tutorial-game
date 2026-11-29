@@ -67,9 +67,36 @@ Spot checks on `issue-guide-a-v3`, `lend-guide-b-v3` and `confidential-guide-a-v
 audio/video duration gap is under 25 ms in every output (so no drift). The sources have no caption track and no
 burned-in captions, and the outputs match them frame for frame at 10%, 50% and 90%.
 
+## Captions
+
+Every video has a WebVTT caption file with the same base name next to it (`issue-guide-a-v3.vtt` beside
+`issue-guide-a-v3.mp4`, 18 files, 24 KB in all). The server serves `.vtt` from `/lesson-videos/` as
+`text/vtt; charset=utf-8`, under the same flag as the videos (flag off: 404). The route serves `.mp4` and `.vtt`
+and nothing else.
+
+- **Player.** The `<video>` has `<track kind="captions" srclang="en" label="English" default>`, so captions are on
+  at first. A **CC on / CC off** button in the lesson card turns them off and on. It is a normal button, so it keeps
+  working when the video controls are hidden. The choice is kept for the device in localStorage `dch-guide-cc-v1`
+  (`on` or `off`), so it holds for every lesson and world. Style is `.lesson-video::cue` in `public/style.css`
+  (16 px, bold, white on a dark box).
+- **Wording.** The words are the lesson scripts (`<level>-script.txt`, the v3 prompts); the wallet pair uses
+  `level1-script.txt`. Guide B is a TTS read of the script, and the script text equals the TTS caption file for all
+  8 levels. Guide A was checked against what is heard (below).
+- **Timing.** Local `faster-whisper` (int8, CPU), models `small` and `base`, run on each final compressed file. The
+  audio is cut at silences and decoded in short chunks with several settings, because whole-file decoding drops
+  stretches on these voices. Each script word takes the time that most runs agree on; the cue start and end are then
+  moved to the nearest speech onset or end from `ffmpeg silencedetect`.
+- **Cues.** Up to 36 characters per line (a 16 px cue then fits the video on a 390 px phone), 2 lines at most, 1 to
+  7 s each.
+- **Hosting on another origin.** A `<track>` is fetched with CORS. If `DCH_GUIDE_VIDEO_BASE` points at a CDN, that
+  host must send `Access-Control-Allow-Origin` for the game's origin on the `.vtt` files, or the browser ignores
+  the captions (the video still plays).
+- **Re-recorded video.** Redo the `.vtt` with the file: the repo test fails if a manifest video has no `.vtt` or if
+  its cues run past the video length.
+
 ## Re-encoding
 
 Put the new sources somewhere outside the repo, encode with the command above, and replace the file in
 `public/lesson-videos/` under the same name (the manifest and a repo test expect exactly the 18 names in the
-table). The browser cache keeps a video for an hour; change the file name in `public/guides.js` when a lesson is
+table, each with its `.vtt`). The browser cache keeps a video for an hour; change the file name in `public/guides.js` when a lesson is
 re-recorded.

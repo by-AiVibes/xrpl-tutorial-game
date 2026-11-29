@@ -210,3 +210,4 @@ button.is-off { opacity: .45; }
 .guide-card span { color: var(--mut); font-size: 14px; }
 .guide-card.on, .guide-card:hover, .guide-card:focus-visible { border-color: var(--acc); }
 .lesson-video { width: 100%; max-width: 480px; aspect-ratio: 1; background: #000; border-radius: 12px; align-self: center; }
+.lesson-video::cue { font-family: system-ui, sans-serif; font-size: 16px; line-height: 1.3; font-weight: 600; color: #fff; background: rgba(0, 0, 0, .82); }

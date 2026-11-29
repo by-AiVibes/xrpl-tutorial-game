@@ -217,9 +217,12 @@ async function handle(game: Game, req: IncomingMessage, res: ServerResponse, tru
   send(res, 405, { error: "method_not_allowed" });
 }
 
-/** A lesson video with byte ranges (seeking, and Safari will not play an mp4 without them). mp4 only. */
+/** Lesson files: the mp4 and its WebVTT captions. Nothing else in that folder is served. */
+const VIDEO_TYPES: Record<string, string> = { ".mp4": "video/mp4", ".vtt": "text/vtt; charset=utf-8" };
+/** A lesson video or caption file with byte ranges (seeking, and Safari will not play an mp4 without them). */
 async function sendVideo(req: IncomingMessage, res: ServerResponse, file: string) {
-  if (extname(file) !== ".mp4") return send(res, 404, { error: "not_found" });
+  const type = VIDEO_TYPES[extname(file)];
+  if (!type) return send(res, 404, { error: "not_found" });
   let size: number;
   try {
     const st = await stat(file);
@@ -228,7 +231,7 @@ async function sendVideo(req: IncomingMessage, res: ServerResponse, file: string
   } catch {
     return send(res, 404, { error: "not_found" });
   }
-  const base = { "content-type": "video/mp4", "accept-ranges": "bytes", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" };
+  const base = { "content-type": type, "accept-ranges": "bytes", "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" };
   const range = parseRange(req.headers.range, size);
   if (range === "bad") {
     res.writeHead(416, { ...base, "content-range": `bytes */${size}` });

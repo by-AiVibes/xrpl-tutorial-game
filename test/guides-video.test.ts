@@ -40,9 +40,9 @@ test("the default video base is /lesson-videos/, the folder the server serves; D
   assert.equal(guideConfig({ DCH_GUIDE_PICKER: "1", DCH_GUIDE_VIDEO_BASE: "https://cdn.example.test/v" } as NodeJS.ProcessEnv)!.videoBase, "https://cdn.example.test/v/");
 });
 
-test("repo: every manifest file is in public/lesson-videos, nothing else is, each is a small mp4 (no LFS needed)", () => {
+test("repo: every manifest file is in public/lesson-videos, no other mp4 is, each is a small mp4 (no LFS needed)", () => {
   assert.equal(new Set(FILES).size, 18, "9 levels x 2 guides");
-  assert.deepEqual(readdirSync(DIR).sort(), [...FILES].sort());
+  assert.deepEqual(readdirSync(DIR).filter((f) => f.endsWith(".mp4")).sort(), [...FILES].sort());
   let total = 0;
   for (const f of FILES) {
     const p = new URL(f, DIR);

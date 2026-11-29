@@ -1,0 +1,77 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:03.234
+Welcome to lesson one:
+your Devnet wallet.
+
+2
+00:00:03.615 --> 00:00:07.760
+An XRP Ledger account holds
+XRP and sends transactions.
+
+3
+00:00:08.313 --> 00:00:12.339
+Your public address starts
+with r, and it's safe to share.
+
+4
+00:00:12.859 --> 00:00:16.637
+Your secret seed is not.
+Never share your seed.
+
+5
+00:00:17.073 --> 00:00:19.854
+Anyone who has it can
+control the account.
+
+6
+00:00:20.416 --> 00:00:22.430
+This game makes the
+seed in your browser,
+
+7
+00:00:22.430 --> 00:00:25.782
+and only your address
+is sent to the server.
+
+8
+00:00:26.591 --> 00:00:29.671
+You're on Devnet, a
+public test network.
+
+9
+00:00:30.010 --> 00:00:32.679
+Faucet XRP is not real money.
+
+10
+00:00:32.870 --> 00:00:37.069
+It has no value, and the network
+can be reset at any time.
+
+11
+00:00:37.487 --> 00:00:41.905
+Someone must send an account enough
+XRP to meet the base reserve,
+
+12
+00:00:42.071 --> 00:00:44.570
+1 XRP on the main ledger.
+
+13
+00:00:44.884 --> 00:00:46.715
+The faucet does that for you.
+
+14
+00:00:47.143 --> 00:00:52.149
+Now generate a wallet, save the test
+seed, never reuse it on mainnet,
+
+15
+00:00:52.444 --> 00:00:56.588
+fund it from the faucet, start
+your world, and claim a seat.
+
+16
+00:00:56.588 --> 00:00:59.314
+Then take the quiz.

@@ -1,0 +1,78 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.910
+This level: credentials. A
+credential is a record on the XRP
+
+2
+00:00:04.910 --> 00:00:07.171
+Ledger that says something
+about an account,
+
+3
+00:00:07.191 --> 00:00:09.442
+like it passed a KYC check.
+
+4
+00:00:10.125 --> 00:00:13.788
+The issuer creates it, and
+it names one subject account.
+
+5
+00:00:14.446 --> 00:00:16.144
+Creating it isn't enough.
+
+6
+00:00:16.822 --> 00:00:19.128
+The subject has to
+accept the credential,
+
+7
+00:00:19.148 --> 00:00:23.654
+and only then is it valid.
+Only the subject can accept it.
+
+8
+00:00:24.292 --> 00:00:26.693
+No other account can
+accept it for them.
+
+9
+00:00:27.342 --> 00:00:31.113
+An issuer can also revoke a
+credential, and it can expire.
+
+10
+00:00:31.788 --> 00:00:35.495
+Other services that trust the same
+issuer can accept that credential,
+
+11
+00:00:35.515 --> 00:00:38.142
+so you don't have to
+verify again everywhere.
+
+12
+00:00:38.837 --> 00:00:42.543
+The next level uses
+this one. In this level,
+
+13
+00:00:42.563 --> 00:00:45.875
+the issuer creates a KYC
+credential for the holder,
+
+14
+00:00:45.895 --> 00:00:47.360
+and the holder accepts it.
+
+15
+00:00:48.111 --> 00:00:51.313
+Then the holder bot tries to
+accept the holder's credential,
+
+16
+00:00:51.333 --> 00:00:55.069
+and the ledger rejects
+it. Then take the quiz.
