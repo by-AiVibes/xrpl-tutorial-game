@@ -29,7 +29,7 @@
 //   --out <dir>        output folder (default ./e2e-out)   --headed   --max-minutes <n> (default 30 per run)
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { ANSWER_KEY, finishedStreamAbort, headline, likelyCode, networkAmendments, noteJobDone, scrub, skipVerdict } from "./lib.mjs";
+import { ANSWER_KEY, finishedStreamAbort, headline, lessonMediaAbort, likelyCode, networkAmendments, noteJobDone, scrub, skipVerdict } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : true) : dflt; };
@@ -165,7 +165,8 @@ async function playOnce(run) {
     after = await read().catch(() => after);
     await apiSettled;
     // A stream that closes after its job's poll says done is the designed 4s grace, not a failure.
-    const apiFails = apiLog.filter((a) => (a.status === 0 || a.status >= 400) && !finishedStreamAbort(a, jobsDone));
+    // Same for the aborted lesson video or guide picture request when Skip unmounts the video.
+    const apiFails = apiLog.filter((a) => (a.status === 0 || a.status >= 400) && !finishedStreamAbort(a, jobsDone) && !lessonMediaAbort(a));
     const screenErr = after.bad && !/^Not quite/.test(after.bad) ? scrub(after.bad) : "";
     const errorText = err || screenErr || apiFails.map((a) => `${a.method} ${a.route} ${a.status} ${a.error || ""}`.trim()).join("; ");
     const level = levelOf(s.hash);
@@ -247,8 +248,14 @@ async function playOnce(run) {
       await step(s, `answer Q${hit + 1}`, () => click(pick.pt));
       continue;
     }
-    // A finished run, and the end of a level, wait for an explicit Continue tap.
-    if (s.cont === "run" || s.cont === "level") { await step(s, "continue", () => page.locator(`[data-continue="${s.cont}"]`).first().click({ timeout: 10_000 })); continue; }
+    // Lesson video (DCH_GUIDE_PICKER): Continue stays disabled until Skip or the video ends.
+    // Click Skip when it is on the card; the next loop presses the now-enabled Continue.
+    if (await page.locator('[data-pt="lesson-skip"]').count()) {
+      await step(s, "lesson-skip", () => click("lesson-skip"));
+      continue;
+    }
+    // A finished run, the end of a level, and the lesson card wait for an explicit Continue tap.
+    if (s.cont === "run" || s.cont === "level" || (s.cont === "lesson" && !(s.next && s.next.off))) { await step(s, "continue", () => page.locator(`[data-continue="${s.cont}"]`).first().click({ timeout: 10_000 })); continue; }
     if (s.target) { await step(s, s.target, () => click(s.target)); continue; }
     if (s.next && !s.next.off) { await step(s, "next", () => click(s.next.pt)); continue; }
     // Nothing to press right now: give a slow response a moment before calling it a dead end.
