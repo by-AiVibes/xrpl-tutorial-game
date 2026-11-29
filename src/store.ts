@@ -44,6 +44,13 @@ export interface WorldState {
   statsCounted?: string[];
   /** Started by a tester (ignored IP or e2e user agent): never counted in stats. */
   statsIgnore?: boolean;
+  /**
+   * Network fingerprint when this world's accounts were funded (see devnet.ts: ledger 2's hash).
+   * Absent in worlds from before this field, and null when the server couldn't tell.
+   */
+  fingerprint?: string | null;
+  /** Set when a network reset was detected and this world's accounts were rebuilt (public, no seeds). */
+  devnetReset?: { at: string; rebuilt: string[]; message: string } | null;
 }
 
 export function emptyWorld(network: string): WorldState {
@@ -105,7 +112,7 @@ export function save(state: WorldState): void {
 
 /** Public view: addresses only, no seeds. */
 export function publicView(state: WorldState) {
-  const { accounts, statsCounted: _c, statsIgnore: _i, ...rest } = state;
+  const { accounts, statsCounted: _c, statsIgnore: _i, fingerprint: _f, ...rest } = state;
   return {
     ...rest,
     accounts: Object.fromEntries(Object.entries(accounts).map(([k, a]) => [k, { address: a.address }])),

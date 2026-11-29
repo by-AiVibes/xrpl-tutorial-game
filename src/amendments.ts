@@ -34,6 +34,8 @@ export interface AmendmentReport {
   checkedAt: string;
   network: string;
   amendments: Record<string, AmendmentStatus>;
+  /** Network fingerprint (devnet.ts) this check ran against; a different one means it is stale. */
+  fingerprint?: string | null;
 }
 
 type FeatureEntry = { name?: string; enabled?: boolean; supported?: boolean };

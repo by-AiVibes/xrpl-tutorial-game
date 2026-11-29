@@ -477,6 +477,8 @@ function mapScreen() {
       el("div", {}, el("h1", {}, "Your circuit"),       el("p", {}, ms.allComplete ? "All switches closed. The core is powered." : `${ms.doneCount} of ${ms.total} switches closed. Close them all to power the core.`)),
       contBtn || startBtn || gradBtn,
       guideOn && !frame ? el("button", { class: "big", "data-pt": "change-guide", on: { click: () => { pickingGuide = true; render(); } } }, "Change guide") : null),
+    // The test network was reset: the server rebuilt this world's accounts and kept the score.
+    state.devnetReset?.message && !frame ? el("div", { class: "banner", role: "status", "data-pt": "devnet-reset" }, state.devnetReset.message) : null,
     ms.allComplete && !frame ? el("div", { class: "banner", role: "status" }, "Circuit complete! The core is powered. Tap any switch to replay it.") : null,
     (() => {
       // Worlds that finished steps before quizzes existed: say why those switches are open again.
@@ -957,7 +959,7 @@ function walletCards(l) {
   });
   const doFund = () => act("fund", async () => {
     l0.msg = `Asking the ${net} faucet…`;
-    try { l0.bal = await W.fund(state.faucetHost, (m) => { l0.msg = m; render(); }); l0.msg = l0.bal?.funded ? `Funded: ${l0.bal.balanceXrp} test XRP on ${net}.` : "Not on the ledger yet. Wait a moment and try again."; }
+    try { l0.bal = await W.fund(state.faucetHost, (m) => { l0.msg = m; render(); }); l0.msg = l0.bal?.funded ? `Funded: ${l0.bal.balanceXrp} test XRP on ${net}.` : (l0.bal?.resetPrompt || "Not on the ledger yet. Wait a moment and try again."); }
     catch (e) { l0.msg = "Faucet error: " + e.message; }
   });
   return [
@@ -992,7 +994,7 @@ function walletCards(l) {
       body: [
         el("p", { class: "lead" }, "Ask the faucet for free test XRP."),
         el("div", { class: "act" }, fundBtn = el("button", { class: "primary big", "data-pt": "fund", ...(address && !busy ? {} : { disabled: true }), on: { click: doFund } }, funded ? "Fund again" : "Fund from faucet"),
-          el("button", { ...(address && !busy ? {} : { disabled: true }), on: { click: () => act("bal", async () => { try { l0.bal = await W.balance(); l0.msg = l0.bal.funded ? `Live: ${l0.bal.balanceXrp} test XRP.` : "Not funded yet."; } catch (e) { l0.msg = e.message; } }) } }, "Check balance")),
+          el("button", { ...(address && !busy ? {} : { disabled: true }), on: { click: () => act("bal", async () => { try { l0.bal = await W.balance(); l0.msg = l0.bal.funded ? `Live: ${l0.bal.balanceXrp} test XRP.` : (l0.bal.resetPrompt || "Not funded yet."); } catch (e) { l0.msg = e.message; } }) } }, "Check balance")),
         busy === "fund" ? el("p", { class: "result" }, el("span", { class: "spinner", "aria-hidden": "true" }), l0.msg) : l0.msg ? el("p", { class: "result " + (funded ? "ok" : ""), role: "status" }, l0.msg) : null,
       ],
       more: false,
