@@ -865,7 +865,8 @@ function networkPanel(live) {
 function resultBox(r) {
   if (!r) return null;
   const good = r.ok || (r.added ?? 0) > 0;
-  return el("div", { class: "result " + (good ? "ok" : "bad"), role: "status" },
+  // A Devnet-reset rebuild isn't a failure: show it as information, not in the red error style.
+  return el("div", { class: "result " + (r.rebuilt ? "info" : good ? "ok" : "bad"), role: "status" },
     r.message + (r.added ? ` (+${r.added} points)` : ""),
     r.results?.length ? el("div", {}, r.results.slice(-4).map((t) => link(state.explorer + t.hash, `${t.type} ${t.engineResult}`))) : null);
 }

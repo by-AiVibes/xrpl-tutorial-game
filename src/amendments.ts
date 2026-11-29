@@ -10,7 +10,11 @@ import type { Client } from "xrpl";
  */
 export type Requirement = string | string[];
 export const FEATURE_AMENDMENTS: Record<string, Requirement[]> = {
-  Clawback: ["Clawback"],
+  // Clawback: devnet's feature RPC reports "Clawback" enabled:false after the Nov 25 2026 reset,
+  // yet Clawback transactions succeed (tesSUCCESS): retired amendments are built into rippled and
+  // report false, like Escrow, Checks and PayChan. AMMClawback requires Clawback, so either one
+  // enabled means Clawback's rules are live. See test/amendments-retired.test.ts.
+  Clawback: [["Clawback", "AMMClawback"]],
   Credentials: ["Credentials"],
   PermissionedDomains: ["PermissionedDomains", "PermissionedDEX"],
   Batch: [["Batch", "BatchV1_1"]], // "Batch" is obsolete; BatchV1_1 is the live one

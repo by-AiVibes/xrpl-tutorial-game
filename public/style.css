@@ -117,6 +117,7 @@ footer { color: var(--mut); font-size: 13px; text-align: center; padding: 10px; 
 main.pin-nav { padding-bottom: 96px; }
 .result { padding: 10px 12px; border-radius: 10px; background: #11151c; border-left: 4px solid var(--acc); white-space: pre-wrap; }
 .result.ok { border-color: var(--ok); } .result.bad { border-color: var(--warn); }
+.result.info { border-color: var(--glow); }
 .result a { margin-right: 8px; }
 .seed { font-family: ui-monospace, monospace; }
 .warnbox { border-left: 4px solid var(--warn); padding: 8px 12px; background: #1d1a12; border-radius: 8px; }

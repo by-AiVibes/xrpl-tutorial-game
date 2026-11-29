@@ -378,7 +378,14 @@ export class Game {
     return fundNew(client, this.cfg);
   }
 
-  /** The network's fingerprint (ledger 2's hash, see devnet.ts), cached a minute. null = unknown. */
+  /**
+   * The network's fingerprint (ledger 2's hash, see devnet.ts), cached a minute. null = unknown.
+   * Cost note: only a successful read is cached. When the server can't serve ledger 2
+   * (lgrNotFound on a node without full history) there is no fingerprint, so every reset check
+   * (each play() and each return to a world) asks for ledger 2 again AND probes one world
+   * account with account_info: two small read-only requests per play instead of none. Point
+   * XRPL_WS at a full-history node to avoid it; correctness does not depend on it.
+   */
   private async currentFingerprint(client: Client, force = false): Promise<string | null> {
     const t = this.now();
     if (!force && this.fp && t - this.fp.at < FINGERPRINT_TTL_MS) return this.fp.value;
@@ -388,19 +395,30 @@ export class Game {
   }
 
   /**
-   * The amendment report is cached in the shared world file. Re-check it when it was taken on
+   * The amendment report is cached in the SHARED world file. Re-check it when it was taken on
    * another life of the network (or before fingerprints existed), or always with force (after
-   * a reset was detected). Never throws: a failed re-check keeps the last report.
+   * a reset was detected, or when there is no report yet). Never throws: a failed re-check
+   * keeps the last report.
+   *
+   * Locking: the write goes through the shared world's lock, so it can't interleave with
+   * reset-world, refreshAmendments or a shared-world level run. `key` is the lock the caller
+   * already holds; key === null means the caller IS in the shared lock, so it runs inline
+   * (queuing on our own lock would wait forever). Player locks never wait on each other and the
+   * shared lock never waits on a player lock, so this can't deadlock. If the queue is full
+   * (BusyError) the re-check is just skipped this time.
    */
-  private async freshenAmendments(client: Client, fp: string | null, force = false) {
-    const a = this.shared.amendments;
-    if (!force && (!fp || (a && a.fingerprint === fp))) return;
-    try {
+  private async freshenAmendments(client: Client, fp: string | null, key: WorldKey, force = false) {
+    const work = async () => {
+      const a = this.shared.amendments; // read inside the lock: reset-world may have just replaced it
+      if (!force && (!fp || (a && a.fingerprint === fp))) return;
       this.shared.amendments = { ...(await checkAmendments(client, this.cfg.name)), fingerprint: fp };
       save(this.shared);
-      this.log(`amendments re-checked on ${this.cfg.name}${force ? " after a network reset" : " (new network fingerprint)"}`);
+      this.log(`amendments re-checked on ${this.cfg.name}${force ? " (forced: no report yet or a network reset)" : " (new network fingerprint)"}`);
+    };
+    try {
+      await (key === null ? work() : this.exclusive(null, work));
     } catch {
-      this.log("amendments: re-check failed; keeping the last report");
+      this.log("amendments: re-check failed or skipped; keeping the last report");
     }
   }
 
@@ -415,7 +433,7 @@ export class Game {
   private async checkReset(client: Client, state: WorldState, key: WorldKey, suspect = false): Promise<boolean> {
     if (!state.world || !Object.keys(state.accounts).length) return false;
     const fp = await this.currentFingerprint(client);
-    await this.freshenAmendments(client, fp);
+    await this.freshenAmendments(client, fp, key);
     if (!suspect) {
       if (fp && state.fingerprint) {
         if (fp === state.fingerprint) return false;
@@ -466,11 +484,12 @@ export class Game {
     }
     state.accounts = accounts;
     state.memos = {};
+    state.recent = []; // their hashes and explorer links are from the network's previous life
     state.fingerprint = fp;
     state.devnetReset = { at: new Date(t).toISOString(), rebuilt: missing, message: RESET_MESSAGE };
     this.persist(state);
     this.fp = null; // read the new network's fingerprint again next time
-    await this.freshenAmendments(client, fp, true);
+    await this.freshenAmendments(client, fp, key, true);
     this.log(`network reset: ${key ? `world ${key.slice(0, 6)}…` : "shared world"} rebuilt ${missing.length} account(s); scores kept`);
     return true;
   }
@@ -512,8 +531,7 @@ export class Game {
         throw new Error(`${(e as Error).message} Your world wasn't created; try again in a minute.`);
       }
       const fingerprint = await this.currentFingerprint(client);
-      if (!this.shared.amendments) { this.shared.amendments = { ...(await checkAmendments(client, this.cfg.name)), fingerprint }; save(this.shared); }
-      else await this.freshenAmendments(client, fingerprint);
+      await this.freshenAmendments(client, fingerprint, key, !this.shared.amendments);
       const w: WorldState = { ...emptyWorld(this.cfg.name), owner: key, world: existing.world + 1, createdAt: new Date(t).toISOString(), accounts, fingerprint, ...(opts.statsIgnore ? { statsIgnore: true } : {}) };
       this.count(w, key, { type: "world" });
       this.persist(w);
