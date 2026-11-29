@@ -5,6 +5,7 @@ import { Wallet, type Client, type SubmittableTransaction } from "xrpl";
 import { checkAmendments, featureEnabled } from "./amendments.ts";
 import type { NetworkConfig } from "./config.ts";
 import { connect, fundNew, submit } from "./ledger.ts";
+import { accountExists, fetchFingerprint, FINGERPRINT_TTL_MS, isActNotFound, LEVEL0_RESET_PROMPT, MISSING_ACCOUNT_MESSAGE, RESET_MESSAGE } from "./devnet.ts";
 import { findLevel, LEVELS, SCORED_LEVELS } from "./levels/index.ts";
 import type { AccountKey, LevelContext } from "./levels/types.ts";
 import { award, judgeShouldFail, MAX_SCORE, total, type Part } from "./scoring.ts";
@@ -59,6 +60,9 @@ export class Game {
   private gate = new QueueGate(Number(process.env.DCH_MAX_QUEUE) > 0 ? Number(process.env.DCH_MAX_QUEUE) : 8);
   readonly cfg: NetworkConfig;
   log: (msg: string) => void;
+
+  /** Last network fingerprint read from the server (devnet.ts) and when; null values aren't reused. */
+  private fp: { value: string; at: number } | null = null;
 
   /** Visitor/player counters (server only; null in tests and the CLI unless attached). */
   stats: Stats | null = null;
@@ -340,7 +344,9 @@ export class Game {
         return { address, funded: true, balanceXrp: Number(r.result.account_data.Balance) / 1e6, reserveBaseXrp: vl?.reserve_base_xrp ?? null, network: this.cfg.name };
       } catch (e) {
         if (/actNotFound/.test(String((e as { data?: { error?: string } }).data?.error ?? e))) {
-          return { address, funded: false, balanceXrp: 0, reserveBaseXrp: vl?.reserve_base_xrp ?? null, network: this.cfg.name };
+          // This address already built a world, so it was funded before: the network was reset.
+          const reset = this.st(address).world > 0;
+          return { address, funded: false, balanceXrp: 0, reserveBaseXrp: vl?.reserve_base_xrp ?? null, network: this.cfg.name, ...(reset ? { devnetReset: true, resetPrompt: LEVEL0_RESET_PROMPT } : {}) };
         }
         throw e;
       }
@@ -349,7 +355,8 @@ export class Game {
 
   refreshAmendments() {
     return this.exclusive(null, async () => {
-      this.shared.amendments = await checkAmendments(await this.ledger(), this.cfg.name);
+      const client = await this.ledger();
+      this.shared.amendments = { ...(await checkAmendments(client, this.cfg.name)), fingerprint: await this.currentFingerprint(client, true) };
       save(this.shared);
       return this.shared.amendments;
     });
@@ -366,6 +373,127 @@ export class Game {
     return accounts;
   }
 
+  /** One faucet account (the existing fundNew path); a method so tests can swap the faucet out. */
+  private fundOne(client: Client) {
+    return fundNew(client, this.cfg);
+  }
+
+  /**
+   * The network's fingerprint (ledger 2's hash, see devnet.ts), cached a minute. null = unknown.
+   * Cost note: only a successful read is cached. When the server can't serve ledger 2
+   * (lgrNotFound on a node without full history) there is no fingerprint, so every reset check
+   * (each play() and each return to a world) asks for ledger 2 again AND probes one world
+   * account with account_info: two small read-only requests per play instead of none. Point
+   * XRPL_WS at a full-history node to avoid it; correctness does not depend on it.
+   */
+  private async currentFingerprint(client: Client, force = false): Promise<string | null> {
+    const t = this.now();
+    if (!force && this.fp && t - this.fp.at < FINGERPRINT_TTL_MS) return this.fp.value;
+    const value = await fetchFingerprint(client, this.cfg.name);
+    this.fp = value ? { value, at: t } : null;
+    return value;
+  }
+
+  /**
+   * The amendment report is cached in the SHARED world file. Re-check it when it was taken on
+   * another life of the network (or before fingerprints existed), or always with force (after
+   * a reset was detected, or when there is no report yet). Never throws: a failed re-check
+   * keeps the last report.
+   *
+   * Locking: the write goes through the shared world's lock, so it can't interleave with
+   * reset-world, refreshAmendments or a shared-world level run. `key` is the lock the caller
+   * already holds; key === null means the caller IS in the shared lock, so it runs inline
+   * (queuing on our own lock would wait forever). Player locks never wait on each other and the
+   * shared lock never waits on a player lock, so this can't deadlock. If the queue is full
+   * (BusyError) the re-check is just skipped this time.
+   */
+  private async freshenAmendments(client: Client, fp: string | null, key: WorldKey, force = false) {
+    const work = async () => {
+      const a = this.shared.amendments; // read inside the lock: reset-world may have just replaced it
+      if (!force && (!fp || (a && a.fingerprint === fp))) return;
+      this.shared.amendments = { ...(await checkAmendments(client, this.cfg.name)), fingerprint: fp };
+      save(this.shared);
+      this.log(`amendments re-checked on ${this.cfg.name}${force ? " (forced: no report yet or a network reset)" : " (new network fingerprint)"}`);
+    };
+    try {
+      await (key === null ? work() : this.exclusive(null, work));
+    } catch {
+      this.log("amendments: re-check failed or skipped; keeping the last report");
+    }
+  }
+
+  /**
+   * Network-reset check for a world that already exists (startWorld without fresh, and the
+   * start of play()). Matching fingerprints: nothing to do. A different fingerprint, or a
+   * world/server that can't tell (old worlds have none): look at the world's own accounts, where
+   * actNotFound is the backstop signal. `suspect` skips straight to that look (a run just hit
+   * actNotFound). Returns true when accounts were rebuilt. Throws only friendly copy, when a
+   * reset was found but the faucet or the hourly cap stopped the rebuild; scores are untouched.
+   */
+  private async checkReset(client: Client, state: WorldState, key: WorldKey, suspect = false): Promise<boolean> {
+    if (!state.world || !Object.keys(state.accounts).length) return false;
+    const fp = await this.currentFingerprint(client);
+    await this.freshenAmendments(client, fp, key);
+    if (!suspect) {
+      if (fp && state.fingerprint) {
+        if (fp === state.fingerprint) return false;
+      } else {
+        const probe = WORLD_ACCOUNTS.find((k) => state.accounts[k]) ?? Object.keys(state.accounts)[0];
+        const live = await accountExists(client, state.accounts[probe].address);
+        if (live !== false) {
+          // An old world that is still live on this network: remember the network it lives on.
+          if (live === true && fp && !state.fingerprint) { state.fingerprint = fp; this.persist(state); }
+          return false;
+        }
+      }
+    }
+    return this.rebuildAfterReset(client, state, key, fp);
+  }
+
+  /**
+   * Devnet-reset auto-rebuild: re-fund this world's accounts that are gone (actNotFound) with
+   * the faucet, clear memos (their vault/broker/credential ids pointed at objects that are gone),
+   * and keep everything the player earned: scores, quizzes, seats, award. State changes only
+   * after all funding succeeded. Extra accounts a level funds lazily (clawIssuer) are dropped and
+   * funded again when that level runs. Never advances the player to another level.
+   */
+  private async rebuildAfterReset(client: Client, state: WorldState, key: WorldKey, fp: string | null): Promise<boolean> {
+    const missing: string[] = [];
+    for (const [k, a] of Object.entries(state.accounts)) if ((await accountExists(client, a.address)) === false) missing.push(k);
+    if (!missing.length) {
+      // A different fingerprint but every account is still there: nothing was lost.
+      if (fp && state.fingerprint !== fp) { state.fingerprint = fp; this.persist(state); }
+      return false;
+    }
+    const t = this.now();
+    this.created = this.created.filter((x) => t - x < 3_600_000);
+    if (this.created.length >= this.caps.newPerHour) {
+      throw new CapError("Devnet was reset. Too many worlds are being rebuilt on this server this hour; your score is kept. Try again later.", 429, (this.created[0] + 3_600_000 - t) / 1000);
+    }
+    this.created.push(t); // a rebuild spends faucet requests like a new world
+    const accounts: WorldState["accounts"] = { ...state.accounts };
+    try {
+      for (const k of missing) {
+        if (!(WORLD_ACCOUNTS as string[]).includes(k)) { delete accounts[k]; continue; }
+        this.log(`network reset: re-funding ${k} from the ${this.cfg.name} faucet`);
+        const w = await this.fundOne(client);
+        accounts[k] = { address: w.address, seed: w.seed as string };
+      }
+    } catch {
+      throw new Error("Devnet was reset, and the faucet couldn't rebuild your test accounts just now. Your score is kept; try again in a minute.");
+    }
+    state.accounts = accounts;
+    state.memos = {};
+    state.recent = []; // their hashes and explorer links are from the network's previous life
+    state.fingerprint = fp;
+    state.devnetReset = { at: new Date(t).toISOString(), rebuilt: missing, message: RESET_MESSAGE };
+    this.persist(state);
+    this.fp = null; // read the new network's fingerprint again next time
+    await this.freshenAmendments(client, fp, key, true);
+    this.log(`network reset: ${key ? `world ${key.slice(0, 6)}…` : "shared world"} rebuilt ${missing.length} account(s); scores kept`);
+    return true;
+  }
+
   /**
    * "Start my world": a fresh world just for this player (keyed by their classic address),
    * funded through the same faucet path as reset-world. Returns the existing world unless
@@ -378,7 +506,13 @@ export class Game {
     return this.exclusive(key, async () => {
       const existing = this.st(key);
       this.touch(key);
-      if (existing.world && !fresh) return this.view(key);
+      if (existing.world && !fresh) {
+        // Coming back to a world: rebuild its accounts if the test network was reset since.
+        let client: Client | null = null;
+        try { client = await this.ledger(); } catch { /* can't reach the network: show the stored world as before */ }
+        if (client) await this.checkReset(client, existing, key);
+        return this.view(key);
+      }
       const t = this.now();
       this.created = this.created.filter((x) => t - x < 3_600_000);
       if (this.created.length >= this.caps.newPerHour) {
@@ -396,8 +530,9 @@ export class Game {
         if (isNew) this.pending.delete(key);
         throw new Error(`${(e as Error).message} Your world wasn't created; try again in a minute.`);
       }
-      if (!this.shared.amendments) { this.shared.amendments = await checkAmendments(client, this.cfg.name); save(this.shared); }
-      const w: WorldState = { ...emptyWorld(this.cfg.name), owner: key, world: existing.world + 1, createdAt: new Date(t).toISOString(), accounts, ...(opts.statsIgnore ? { statsIgnore: true } : {}) };
+      const fingerprint = await this.currentFingerprint(client);
+      await this.freshenAmendments(client, fingerprint, key, !this.shared.amendments);
+      const w: WorldState = { ...emptyWorld(this.cfg.name), owner: key, world: existing.world + 1, createdAt: new Date(t).toISOString(), accounts, fingerprint, ...(opts.statsIgnore ? { statsIgnore: true } : {}) };
       this.count(w, key, { type: "world" });
       this.persist(w);
       this.pending.delete(key);
@@ -498,7 +633,8 @@ export class Game {
       } catch (e) {
         throw new Error(`${(e as Error).message} The previous world is unchanged; try reset-world again later.`);
       }
-      const amendments = await checkAmendments(client, this.cfg.name);
+      const fingerprint = await this.currentFingerprint(client, true);
+      const amendments = { ...(await checkAmendments(client, this.cfg.name)), fingerprint };
       this.shared = {
         ...this.shared,
         world: this.shared.world + 1,
@@ -511,6 +647,8 @@ export class Game {
         recent: [],
         bugs: [],
         amendments,
+        fingerprint,
+        devnetReset: null,
       };
       save(this.shared);
       this.log(`world ${this.shared.world} ready on ${this.cfg.name}`);
@@ -535,6 +673,12 @@ export class Game {
         throw new Error(`Claim one of these seats first: ${roles.join(", ")}.`);
       }
       const client = await this.ledger();
+      // A test-network reset since this world was made: rebuild first, keep the score, and let
+      // the player tap the step again (nothing runs or advances on its own).
+      if (await this.checkReset(client, state, key)) {
+        return { ok: false, rebuilt: true, message: `${RESET_MESSAGE} Tap the step again to run it.`, added: 0, results: [], view: this.view(key) };
+      }
+      let sawMissing = false; // backstop: actNotFound while running this world's steps
       const memo = (state.memos[levelId] ??= {});
       let stepLabel = "";
       // Only these fields are handed to the live log. The wallet seed stays in `wallet` and is not copied.
@@ -553,7 +697,13 @@ export class Game {
         client, cfg: this.cfg, memo, wallet,
         address: (k) => wallet(k).address,
         submit: async (k, tx) => {
-          const r = await submit(client, wallet(k), tx as unknown as SubmittableTransaction);
+          let r;
+          try {
+            r = await submit(client, wallet(k), tx as unknown as SubmittableTransaction);
+          } catch (e) {
+            if (isActNotFound(e)) sawMissing = true;
+            throw e;
+          }
           const who = isRole(k) && state.seats[k].player ? "human" : "bot";
           this.record(state, { ...r, level: levelId, part, note: `${k} (${who})` });
           this.log(`${r.type} by ${k}: ${r.engineResult} ${r.hash}`);
@@ -591,7 +741,25 @@ export class Game {
       if (already) {
         return { ok: true, message: "Already cleared in this world. Reset the world to play it again.", added: 0, results: [], view: this.view(key) };
       }
-      const out = await run(ctx);
+      let out;
+      try {
+        out = await run(ctx);
+      } catch (e) {
+        if (!isActNotFound(e)) throw e;
+        sawMissing = true;
+        out = { ok: false, message: "", results: [] };
+      }
+      if (sawMissing || isActNotFound({ message: out.message })) {
+        // Never show the raw "Account not found.": check the world's own accounts and rebuild.
+        let rebuilt = false, message = MISSING_ACCOUNT_MESSAGE;
+        try {
+          rebuilt = await this.checkReset(client, state, key, true);
+          if (rebuilt) message = `${RESET_MESSAGE} Tap the step again to run it.`;
+        } catch (e) { message = (e as Error).message; }
+        if (!rebuilt) this.persist(state);
+        return { ok: false, rebuilt, message, added: 0, results: out.results, view: this.view(key) };
+      }
+      if (state.devnetReset) state.devnetReset = null; // the player has played on the rebuilt world
       let added = 0;
       let message = out.message;
       if (part === "goal" && out.ok) {
@@ -629,7 +797,13 @@ export class Game {
       const client = await this.ledger();
       const out: Array<{ owner: string; type: string; id: string; detail: string }> = [];
       for (const [k, a] of Object.entries(state.accounts)) {
-        const res = await client.request({ command: "account_objects", account: a.address, ledger_index: "validated", limit: 50 });
+        let res;
+        try {
+          res = await client.request({ command: "account_objects", account: a.address, ledger_index: "validated", limit: 50 });
+        } catch (e) {
+          if (isActNotFound(e)) continue; // gone after a network reset; the next start or level run rebuilds it
+          throw e;
+        }
         for (const o of res.result.account_objects as unknown as Array<Record<string, unknown>>) {
           out.push({ owner: k, type: String(o.LedgerEntryType), id: String(o.index), detail: summarize(o, a.address) });
         }
