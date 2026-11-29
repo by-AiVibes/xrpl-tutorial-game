@@ -254,8 +254,8 @@ async function playOnce(run) {
       await step(s, "lesson-skip", () => click("lesson-skip"));
       continue;
     }
-    // A finished run, and the end of a level, wait for an explicit Continue tap.
-    if (s.cont === "run" || s.cont === "level") { await step(s, "continue", () => page.locator(`[data-continue="${s.cont}"]`).first().click({ timeout: 10_000 })); continue; }
+    // A finished run, the end of a level, and the lesson card wait for an explicit Continue tap.
+    if (s.cont === "run" || s.cont === "level" || (s.cont === "lesson" && !(s.next && s.next.off))) { await step(s, "continue", () => page.locator(`[data-continue="${s.cont}"]`).first().click({ timeout: 10_000 })); continue; }
     if (s.target) { await step(s, s.target, () => click(s.target)); continue; }
     if (s.next && !s.next.off) { await step(s, "next", () => click(s.next.pt)); continue; }
     // Nothing to press right now: give a slow response a moment before calling it a dead end.
