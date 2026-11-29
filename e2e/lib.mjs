@@ -151,3 +151,16 @@ export function finishedStreamAbort(entry, doneJobs) {
   const id = streamJobId(entry.route);
   return !!id && !!doneJobs && doneJobs.has(id);
 }
+
+/**
+ * Skip, or leaving the lesson card, pauses and unmounts the lesson video (and the guide pictures), so the browser
+ * aborts the media request. That is not a game failure. Only ERR_ABORTED with no HTTP status, on /lesson-videos/
+ * or /guides/, counts; any other error on those paths, or an abort anywhere else, still fails the step.
+ */
+export function lessonMediaAbort(entry) {
+  if (!entry || entry.status !== 0) return false;
+  if (!String(entry.error || "").includes("ERR_ABORTED")) return false;
+  let path = "";
+  try { path = new URL(String(entry.route || ""), "http://game.invalid").pathname; } catch { return false; }
+  return path.startsWith("/lesson-videos/") || path.startsWith("/guides/");
+}
